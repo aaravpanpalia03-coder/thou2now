@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useRef, useEffect } from 'react';
 import { Animated, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { COLORS, DIMENSIONS, ANIMATIONS } from '../utils/constants';
-import { useAnimation } from '../hooks/useAnimation';
+import { useGlowAnimation } from '../hooks/useAnimation';
 
 interface SwapButtonProps {
   onPress: () => void;
