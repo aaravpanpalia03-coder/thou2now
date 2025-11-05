@@ -1,14 +1,6 @@
 import { useRef, useEffect } from 'react';
 import { Animated } from 'react-native';
 
-interface AnimationValues {
-  rotate?: number[];
-  scale?: number[];
-  glow?: number[];
-  fade?: number[];
-  slide?: number[];
-}
-
 interface UseAnimationProps {
   rotate?: number[];
   scale?: number[];
@@ -36,91 +28,117 @@ export const useAnimation = ({
 
   useEffect(() => {
     if (autoPlay && rotate.length > 1) {
-      rotateValue.animate(duration);
+      animateValue(rotateValue, rotate, duration);
     }
-  }, [autoPlay, duration, rotate.length, rotateValue]);
+  }, [autoPlay, duration, rotate.length]);
 
-  const createAnimatedValue = (
+  const animateValue = (
     animatedValue: Animated.Value,
     values: number[],
-    callback?: Animated.EndCallback
+    customDuration?: number
   ) => {
-    if (values.length <= 1) return animatedValue;
+    if (values.length <= 1) return;
 
-    return {
-      value: animatedValue,
-      animate: (customDuration?: number) => {
-        Animated.timing(animatedValue, {
-          toValue: values[1],
-          duration: customDuration || duration,
-          useNativeDriver: true,
-        }).start(callback);
-      },
-      reset: () => {
-        animatedValue.setValue(values[0]);
-      },
-      setValue: (value: number) => {
-        animatedValue.setValue(value);
-      }
-    };
+    Animated.timing(animatedValue, {
+      toValue: values[1],
+      duration: customDuration || duration,
+      useNativeDriver: true,
+    }).start();
   };
 
-  const rotateAnim = createAnimatedValue(rotateValue, rotate);
-  const scaleAnim = createAnimatedValue(scaleValue, scale);
-  const glowAnim = createAnimatedValue(glowValue, glow);
-  const fadeAnim = createAnimatedValue(fadeValue, fade);
-  const slideAnim = createAnimatedValue(slideValue, slide);
-
   return {
-    rotate: rotateAnim,
-    scale: scaleAnim,
-    glow: glowAnim,
-    fade: fadeAnim,
-    slide: slideAnim,
-
     // Legacy direct access for compatibility
     rotateValue,
     scaleValue,
     glowValue,
     fadeValue,
     slideValue,
+
+    // Animation methods
+    animate: (customDuration?: number) => {
+      if (rotate.length > 1) animateValue(rotateValue, rotate, customDuration);
+      if (scale.length > 1) animateValue(scaleValue, scale, customDuration);
+      if (glow.length > 1) animateValue(glowValue, glow, customDuration);
+      if (fade.length > 1) animateValue(fadeValue, fade, customDuration);
+      if (slide.length > 1) animateValue(slideValue, slide, customDuration);
+    },
+
+    setValue: (type: string, value: number) => {
+      switch (type) {
+        case 'rotate':
+          rotateValue.setValue(value);
+          break;
+        case 'scale':
+          scaleValue.setValue(value);
+          break;
+        case 'glow':
+          glowValue.setValue(value);
+          break;
+        case 'fade':
+          fadeValue.setValue(value);
+          break;
+        case 'slide':
+          slideValue.setValue(value);
+          break;
+      }
+    },
+
+    reset: () => {
+      rotateValue.setValue(rotate[0]);
+      scaleValue.setValue(scale[0]);
+      glowValue.setValue(glow[0]);
+      fadeValue.setValue(fade[0]);
+      slideValue.setValue(slide[0]);
+    }
   };
 };
 
 // Simplified hook for basic animations
 export const usePulseAnimation = (duration: number = 1000) => {
-  const { scale } = useAnimation({
+  const { scaleValue } = useAnimation({
     scale: [1, 1.05, 1],
     duration,
   });
 
   const startPulse = () => {
-    scale.setValue(1);
-    scale.animate();
-
-    // Repeat pulse
-    const pulseInterval = setInterval(() => {
-      scale.setValue(1);
-      scale.animate();
-    }, duration * 2);
-
-    return () => clearInterval(pulseInterval);
+    scaleValue.setValue(1);
+    Animated.timing(scaleValue, {
+      toValue: 1.05,
+      duration: duration / 2,
+      useNativeDriver: true,
+    }).start(() => {
+      Animated.timing(scaleValue, {
+        toValue: 1,
+        duration: duration / 2,
+        useNativeDriver: true,
+      }).start();
+    });
   };
 
-  return { scale, startPulse };
+  return { scale: scaleValue, startPulse };
 };
 
 // Hook for glowing animation
 export const useGlowAnimation = (duration: number = 800) => {
-  const { glow } = useAnimation({
+  const { glowValue } = useAnimation({
     glow: [0, 1, 0],
     duration,
   });
 
   const startGlow = () => {
-    glow.setValue(0);
-    glow.animate();
+    glowValue.setValue(0);
+    Animated.timing(glowValue, {
+      toValue: 1,
+      duration: duration / 2,
+      useNativeDriver: true,
+    }).start(() => {
+      Animated.timing(glowValue, {
+        toValue: 0,
+        duration: duration / 2,
+        useNativeDriver: true,
+      }).start();
+    });
   };
 
-  return { glow, startGlow };
+  return { glow: glowValue, startGlow };
 };
