@@ -15,33 +15,41 @@ export const SwapButton: React.FC<SwapButtonProps> = ({
   disabled = false,
   glowing = false
 }) => {
-  const { rotateValue, scaleValue, glowValue } = useAnimation({
-    rotate: [0, 180],
-    scale: glowing ? [1, 1.1, 1] : [1],
-    glow: glowing ? [0, 1, 0] : [0],
-    duration: ANIMATIONS.durations.normal,
-  });
+  const rotateValue = useRef(new Animated.Value(0)).current;
+  const { glow, startGlow } = useGlowAnimation(ANIMATIONS.durations.normal);
+
+  useEffect(() => {
+    if (glowing) {
+      startGlow();
+    }
+  }, [glowing]);
 
   const handlePress = () => {
     if (!disabled) {
       // Trigger rotation animation
       rotateValue.setValue(0);
-      rotateValue.animate(ANIMATIONS.durations.normal);
+      Animated.timing(rotateValue, {
+        toValue: 1,
+        duration: ANIMATIONS.durations.normal,
+        useNativeDriver: true,
+      }).start(() => {
+        rotateValue.setValue(0);
+      });
       onPress();
     }
   };
 
   const rotation = rotateValue.interpolate({
-    inputRange: [0, 180],
+    inputRange: [0, 1],
     outputRange: ['0deg', '180deg'],
   });
 
-  const scale = scaleValue.interpolate({
-    inputRange: [0, 0.5, 1],
-    outputRange: [1, 1.1, 1],
+  const scale = glow.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 1.05],
   });
 
-  const shadowOpacity = glowValue.interpolate({
+  const shadowOpacity = glow.interpolate({
     inputRange: [0, 1],
     outputRange: [0.3, 0.8],
   });
